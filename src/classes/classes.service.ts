@@ -61,6 +61,20 @@ export class ClassesService {
     return this.toClassView(found);
   }
 
+  async findEnrolled(classId: string, learnerId: string): Promise<ClassView> {
+    if (!Types.ObjectId.isValid(classId)) {
+      throw new NotFoundException('Class not found');
+    }
+
+    const found = await this.classModel
+      .findOne({ _id: classId, learnerIds: learnerId })
+      .exec();
+    if (!found) {
+      throw new NotFoundException('Class not found');
+    }
+    return this.toClassView(found);
+  }
+
   async addLearner(
     classId: string,
     learnerId: string,
