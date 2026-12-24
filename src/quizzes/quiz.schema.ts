@@ -15,8 +15,10 @@ export enum QuestionType {
   EXPLAIN = 'EXPLAIN',
 }
 
-@Schema({ _id: false })
+@Schema()
 export class QuizQuestion {
+  _id!: Types.ObjectId;
+
   @Prop({ type: String, enum: QuestionType, required: true })
   type!: QuestionType;
 

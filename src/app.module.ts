@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { ClassesModule } from './classes/classes.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
 import { QuizzesModule } from './quizzes/quizzes.module.js';
+import { AttemptsModule } from './attempts/attempts.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -32,6 +33,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ClassesModule,
     InvitationsModule,
     QuizzesModule,
+    AttemptsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

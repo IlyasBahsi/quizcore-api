@@ -15,6 +15,7 @@ import type {
   AccessibleQuizView,
   CreateQuizInput,
   LearnerQuizView,
+  QuizGradingData,
   TrainerQuizView,
   UpdateQuizInput,
 } from './quiz.types.js';
@@ -79,6 +80,26 @@ export class QuizzesService {
       .sort({ createdAt: -1 })
       .exec();
     return quizzes.map((quiz) => this.toLearnerView(quiz));
+  }
+
+  async getGradingDataForLearner(
+    quizId: string,
+    learnerId: string,
+  ): Promise<QuizGradingData> {
+    const quiz = await this.findById(quizId);
+    if (quiz.status !== QuizStatus.PUBLISHED) {
+      throw new NotFoundException('Quiz not found');
+    }
+    await this.classesService.findEnrolled(quiz.classId.toString(), learnerId);
+    return this.toGradingData(quiz);
+  }
+
+  async getGradingDataForTrainer(
+    quizId: string,
+    trainerId: string,
+  ): Promise<QuizGradingData> {
+    const quiz = await this.findOwned(quizId, trainerId);
+    return this.toGradingData(quiz);
   }
 
   async findAccessible(
@@ -239,6 +260,7 @@ export class QuizzesService {
       trainerId: quiz.trainerId.toString(),
       status: quiz.status,
       questions: quiz.questions.map((question) => ({
+        questionId: question._id.toString(),
         type: question.type,
         prompt: question.prompt,
         points: question.points,
@@ -256,10 +278,27 @@ export class QuizzesService {
       trainerId: quiz.trainerId.toString(),
       status: quiz.status,
       questions: quiz.questions.map((question) => ({
+        questionId: question._id.toString(),
         type: question.type,
         prompt: question.prompt,
         points: question.points,
         options: [...question.options],
+      })),
+    };
+  }
+
+  private toGradingData(quiz: HydratedDocument<Quiz>): QuizGradingData {
+    return {
+      id: quiz.id,
+      classId: quiz.classId.toString(),
+      trainerId: quiz.trainerId.toString(),
+      status: quiz.status,
+      questions: quiz.questions.map((question) => ({
+        questionId: question._id.toString(),
+        type: question.type,
+        points: question.points,
+        options: [...question.options],
+        correctOptionIndexes: [...question.correctOptionIndexes],
       })),
     };
   }

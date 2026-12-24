@@ -19,12 +19,16 @@ export interface UpdateQuizInput {
   questions?: QuizQuestionInput[];
 }
 
-export type TrainerQuizQuestionView = QuizQuestionInput;
+export interface TrainerQuizQuestionView extends QuizQuestionInput {
+  questionId: string;
+}
 
 export interface LearnerQuizQuestionView extends Omit<
   QuizQuestionInput,
   'correctOptionIndexes'
-> {}
+> {
+  questionId: string;
+}
 
 export interface TrainerQuizView {
   id: string;
@@ -42,6 +46,22 @@ export interface LearnerQuizView {
   trainerId: string;
   status: QuizStatus;
   questions: LearnerQuizQuestionView[];
+}
+
+export interface QuizGradingQuestion {
+  questionId: string;
+  type: QuestionType;
+  points: number;
+  options: string[];
+  correctOptionIndexes: number[];
+}
+
+export interface QuizGradingData {
+  id: string;
+  classId: string;
+  trainerId: string;
+  status: QuizStatus;
+  questions: QuizGradingQuestion[];
 }
 
 export type AccessibleQuizView =

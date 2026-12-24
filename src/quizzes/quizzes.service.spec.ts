@@ -40,6 +40,7 @@ describe('QuizzesService', () => {
       status: QuizStatus.PUBLISHED,
       questions: [
         {
+          _id: new Types.ObjectId('65f1a4c92692d8d85c5b7a20'),
           type: QuestionType.SINGLE_CHOICE,
           prompt: 'Which number is prime?',
           points: 2,

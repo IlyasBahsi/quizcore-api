@@ -17,5 +17,6 @@ import { QuizzesService } from './quizzes.service.js';
   ],
   controllers: [QuizzesController, LearnerQuizzesController],
   providers: [QuizzesService],
+  exports: [QuizzesService],
 })
 export class QuizzesModule {}

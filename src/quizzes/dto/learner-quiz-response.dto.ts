@@ -3,6 +3,9 @@ import { QuestionType, QuizStatus } from '../quiz.schema.js';
 import type { LearnerQuizView } from '../quiz.types.js';
 
 export class LearnerQuestionResponseDto {
+  @ApiProperty({ example: '65f1a4c92692d8d85c5b7a20' })
+  questionId!: string;
+
   @ApiProperty({ enum: QuestionType, example: QuestionType.SINGLE_CHOICE })
   type!: QuestionType;
 
