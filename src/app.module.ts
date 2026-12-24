@@ -5,6 +5,8 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ClassesModule } from './classes/classes.module.js';
+import { InvitationsModule } from './invitations/invitations.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -26,6 +28,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'quizcore-api',
     }),
     AuthModule,
+    ClassesModule,
+    InvitationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

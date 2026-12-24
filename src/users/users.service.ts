@@ -47,6 +47,13 @@ export class UsersService {
       .exec();
   }
 
+  async findPublicByEmail(email: string): Promise<UserView | null> {
+    const user = await this.userModel
+      .findOne({ email: email.trim().toLowerCase() })
+      .exec();
+    return user ? this.toUserView(user) : null;
+  }
+
   async findPublicById(id: string): Promise<UserView | null> {
     if (!Types.ObjectId.isValid(id)) {
       return null;
