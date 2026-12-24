@@ -1,126 +1,114 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# QuizCore API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS REST API for trainers to manage classes and quizzes, invite learners, and review quiz attempts.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Setup
 
-## Description
+Requirements: Node.js, npm, and MongoDB. Invitation acceptance and attempt grading use MongoDB transactions, so use a replica set (a single-node replica set is fine locally).
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```powershell
+npm ci
+Copy-Item .env.example .env
 ```
 
-## Compile and run the project
+Set `MONGODB_URI` in `.env` to your replica set, for example:
 
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+```env
+MONGODB_URI=mongodb://localhost:27017/quizcore?replicaSet=rs0
 ```
 
-## Run tests
+`.env.example` also lists `PORT` (defaults to `3000`), `JWT_SECRET`, and `JWT_EXPIRES_IN`. Replace the example JWT secret with a strong secret for local use; never use the placeholder in production.
 
-```bash
-# unit tests
-$ npm run test
+For a local single-node MongoDB replica set:
 
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+```powershell
+docker run -d --name quizcore-mongo -p 27017:27017 mongo:8 --replSet rs0 --bind_ip_all
+docker exec -it quizcore-mongo mongosh --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
 ```
 
-## Deployment
+Start the API:
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+```powershell
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Swagger UI: <http://localhost:3000/api/docs>
 
-## Observability
+## Main flows
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+- Register and log in at `POST /auth/register` and `POST /auth/login`.
+- New accounts are `LEARNER`. To demo trainer-only actions, promote a registered account in MongoDB:
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+  ```powershell
+  mongosh "mongodb://localhost:27017/quizcore?replicaSet=rs0"
+  ```
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+  ```javascript
+  db.users.updateOne(
+    { email: 'trainer@example.com' },
+    { $set: { role: 'TRAINER' } },
+  );
+  ```
 
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+- Trainers create classes, invite learners by email, and manage quizzes while they are `DRAFT`.
+- Learners accept invitations, view `PUBLISHED` quizzes in their classes, and submit one attempt per quiz.
+- Trainers grade `EXPLAIN` answers. The final score and percentage appear only after every answer is graded.
 
-```bash
-$ npx @nestjs/observe link
+## Five-minute cURL demo
+
+Examples use PowerShell and `curl.exe`; replace IDs with values from the preceding response. Register a trainer and a learner (both registrations initially create learners):
+
+```powershell
+$base = 'http://localhost:3000'
+curl.exe -i -X POST "$base/auth/register" -H "Content-Type: application/json" -d '{"name":"Demo Trainer","email":"trainer@example.com","password":"demo-password-123"}'
+curl.exe -i -X POST "$base/auth/register" -H "Content-Type: application/json" -d '{"name":"Demo Learner","email":"learner@example.com","password":"demo-password-123"}'
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+Promote the trainer with the `mongosh` command above, then log both accounts in:
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+```powershell
+$trainerToken = (curl.exe -sS -X POST "$base/auth/login" -H "Content-Type: application/json" -d '{"email":"trainer@example.com","password":"demo-password-123"}' | ConvertFrom-Json).accessToken
+$learnerToken = (curl.exe -sS -X POST "$base/auth/login" -H "Content-Type: application/json" -d '{"email":"learner@example.com","password":"demo-password-123"}' | ConvertFrom-Json).accessToken
+```
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+Create a class and invite the learner:
 
-## Resources
+```powershell
+curl.exe -i -X POST "$base/classes" -H "Authorization: Bearer $trainerToken" -H "Content-Type: application/json" -d '{"title":"Demo Class","description":"Quick demo"}'
+curl.exe -i -X POST "$base/classes/<CLASS_ID>/invitations" -H "Authorization: Bearer $trainerToken" -H "Content-Type: application/json" -d '{"email":"learner@example.com"}'
+curl.exe -i "$base/invitations/pending" -H "Authorization: Bearer $learnerToken"
+curl.exe -i -X PATCH "$base/invitations/<INVITATION_ID>/accept" -H "Authorization: Bearer $learnerToken"
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+Create and publish a quiz. Copy its `id` and each question's `questionId` from the trainer response:
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```powershell
+curl.exe -i -X POST "$base/quizzes" -H "Authorization: Bearer $trainerToken" -H "Content-Type: application/json" -d '{"title":"Demo Quiz","classId":"<CLASS_ID>","questions":[{"type":"SINGLE_CHOICE","prompt":"2 + 2?","points":1,"options":["3","4"],"correctOptionIndexes":[1]},{"type":"EXPLAIN","prompt":"Explain your answer.","points":1,"options":[],"correctOptionIndexes":[]}]}'
+curl.exe -i -X PATCH "$base/quizzes/<QUIZ_ID>/publish" -H "Authorization: Bearer $trainerToken"
+```
 
-## Support
+The learner can list the class's published quizzes at `GET /classes/<CLASS_ID>/quizzes`. Learner quiz responses include question IDs and options, never `correctOptionIndexes`. Submit an attempt, then grade its explain answer:
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```powershell
+curl.exe -i -X POST "$base/quizzes/<QUIZ_ID>/attempts" -H "Authorization: Bearer $learnerToken" -H "Content-Type: application/json" -d '{"answers":[{"questionId":"<CHOICE_QUESTION_ID>","selectedIndexes":[1]},{"questionId":"<EXPLAIN_QUESTION_ID>","textAnswer":"Because 2 + 2 equals 4."}]}'
+curl.exe -i -X PATCH "$base/attempts/<ATTEMPT_ID>/grade" -H "Authorization: Bearer $trainerToken" -H "Content-Type: application/json" -d '{"grades":[{"questionId":"<EXPLAIN_QUESTION_ID>","awardedPoints":1}]}'
+```
 
-## Stay in touch
+## Quick HTTP verification
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+| Status | Verify |
+| --- | --- |
+| `400` | Invalid DTO/question shape, out-of-range selected option, or publishing a quiz without a valid question. |
+| `401` | Call a protected route without a token or with an invalid/expired token. |
+| `403` | Use a learner token on a trainer-only route (for example, `POST /classes`). |
+| `404` | Request a missing resource, a resource owned by another trainer, or a quiz/class the learner cannot access. |
+| `409` | Register a duplicate email, invite/enroll a learner twice, submit a second attempt, or edit a non-draft quiz. |
 
-## License
+Expected successes include `201` for creation/submission, `200` for login and updates, and `204` for deleting a draft quiz.
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Tests
+
+```powershell
+npm test
+npm run test:e2e
+```
